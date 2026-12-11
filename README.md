@@ -31,7 +31,7 @@ the file and can be changed without touching the rest of the code.
 
 | File | Contents |
 |---|---|
-| `supplementary.pdf` | The complete set of results: the tolerance tables for all four target accuracies (95%, 90%, 85% and 80%), and the outcome distributions for every signal length considered (M = 20, 40, 60, 80 and 100). |
+| `Supplementary material.pdf` | The complete set of results: the tolerance tables for all four target accuracies (95%, 90%, 85% and 80%), and the outcome distributions for every signal length considered (M = 20, 40, 60, 80 and 100). |
 
 ## How to run
 
