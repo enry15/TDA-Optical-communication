@@ -3,12 +3,13 @@
 (* ==========================================================================
    PNM vs OOK: performance comparison in a high-noise channel
    --------------------------------------------------------------------------
-   Reproduces Section 9 of the paper:
-     - Table 10: per-bitstring accuracy of PNM and OOK at s = 0.6.
-     - Table 11: summary metrics (average, best and worst case).
-     - Table 12: single-bit reliability of the OOK receiver.
+   Reproduces Section 6 of the paper:
+     - Table 6: per-bitstring accuracy of PNM and OOK at s = 0.6.
+     - Table 7: summary metrics (average, best and worst case).
+     - Table 8: single-bit reliability of the OOK receiver.
 
-   Setting noiseLevel = 0.7 reproduces Tables 13 and 14 (extreme noise).
+   Setting noiseLevel = 0.7 reproduces Tables 9 and 10 (extreme noise) and
+   the s = 0.7 column of Table 8.
 
    Requirements: Mathematica 12 or later. No external packages.
    Runtime: a few minutes on a standard laptop.
@@ -23,9 +24,9 @@ ClearAll["Global`*"];
 
 (* --- 1. Parameters ------------------------------------------------------ *)
 numTrials = 1000;        (* Monte Carlo trials per configuration            *)
-numTrials1Bit = 2000;    (* trials for the single-bit test of Table 12      *)
+numTrials1Bit = 2000;    (* trials for the single-bit test of Table 8       *)
 sigma = 0.8;             (* standard deviation of each Gaussian pulse       *)
-noiseLevel = 0.6;        (* noise bound s: set to 0.7 for Tables 13-14      *)
+noiseLevel = 0.6;        (* noise bound s: set to 0.7 for Tables 9-10       *)
 stepRes = 0.1;           (* sampling resolution, in spatial units           *)
 dist = 5;                (* distance d between two consecutive pulse slots  *)
 minWidthSamples = 8;     (* W_min = 0.8 units = 8 samples at step 0.1       *)
@@ -34,7 +35,7 @@ amplitudeThreshold = 0.5;(* half-maximum level (HML)                        *)
 silenceSlots = 5;        (* auto-gating: silent gap that ends the message   *)
 silenceMaxSpace = silenceSlots*dist;   (* converted to spatial units *)
 
-(* PNM configuration (Table 9): 8 contiguous bins of width 10. *)
+(* PNM configuration (Table 5): 8 contiguous bins of width 10. *)
 gridL = 80;
 binWidth = 10;
 numClasses = 8;
@@ -54,7 +55,7 @@ GenerateCleanSignal[peakPos_List, maxSpace_, numPts_] :=
    ConstantArray[0, numPts]];
 
 (* Band-limited noise: uniform values on the integer grid, interpolated to
-   the fine sampling grid (channel model of Section 4). *)
+   the fine sampling grid (channel model of Section 3.1). *)
 GenerateNoise[maxSpace_, numPts_] :=
   ArrayResample[
    RandomReal[{-noiseLevel, noiseLevel}, maxSpace + 1], {numPts}];
@@ -94,7 +95,7 @@ Print["--- Testing PNM (noise level s = ", noiseLevel, ") ---"];
 maxSpacePNM = gridL*dist + 5;
 numPtsPNM = Round[maxSpacePNM/stepRes] + 1;
 
-(* Bins {0,9}, {10,19}, ... as in Table 9. *)
+(* Bins {0,9}, {10,19}, ... as in Table 5. *)
 binsList =
   Table[{startValue + (i - 1)*binWidth, startValue + i*binWidth - 1},
    {i, numClasses}];
@@ -135,8 +136,8 @@ ookResults = Table[
    {str, testStrings}];
 
 
-(* --- 5. Table 10: per-bitstring comparison ------------------------------ *)
-(* The i-th bin of Table 9 encodes the i-th bitstring, so the two lists are
+(* --- 5. Table 6 (Table 9 at s = 0.7): per-bitstring comparison --------- *)
+(* The i-th bin of Table 5 encodes the i-th bitstring, so the two lists are
    compared row by row. *)
 comparisonTable = Table[
    Module[{str, targetL, bin, accPNM, accOOK},
@@ -147,10 +148,10 @@ comparisonTable = Table[
      100. accPNM, 100. accOOK, 100. (accPNM - accOOK)}],
    {i, numClasses}];
 
-Print["\n=== Table 10: PNM vs OOK per bitstring (s = ", noiseLevel, ") ==="];
+Print["\n=== Table ", If[noiseLevel == 0.7, 9, 6], ": PNM vs OOK per bitstring (s = ", noiseLevel, ") ==="];
 Print[Grid[
    Join[
-    {{"Bitstring", "Target L", "Bin Range", "PNM (%)", "OOK (%)", "Gain (%)"}},
+    {{"Bitstring", "Target M", "Bin Range", "PNM (%)", "OOK (%)", "Gain (%)"}},
     comparisonTable,
     {{"Average", "", "",
       Mean[comparisonTable[[All, 4]]],
@@ -159,21 +160,21 @@ Print[Grid[
    Frame -> All]];
 
 
-(* --- 6. Table 11: summary metrics --------------------------------------- *)
+(* --- 6. Table 7 (Table 10 at s = 0.7): summary metrics ----------------- *)
 accPNMall = comparisonTable[[All, 4]];
 accOOKall = comparisonTable[[All, 5]];
 
-Print["\n=== Table 11: summary (s = ", noiseLevel, ") ==="];
+Print["\n=== Table ", If[noiseLevel == 0.7, 10, 7], ": summary (s = ", noiseLevel, ") ==="];
 Print[Grid[
    {{"Metric", "PNM (Proposed)", "OOK (Traditional)"},
     {"Average Accuracy (%)", Mean[accPNMall], Mean[accOOKall]},
     {"Best Case Accuracy (%)", Max[accPNMall], Max[accOOKall]},
     {"Worst Case Accuracy (%)", Min[accPNMall], Min[accOOKall]},
-    {"Spatial Units Used", gridL*dist, gridLOOK*dist}},
+    {"Max Time Slots Used", Max[pnmResults[[All, 1]]], gridLOOK}},
    Frame -> All]];
 
 
-(* --- 7. Table 12: single-bit reliability of OOK -------------------------- *)
+(* --- 7. Table 8: single-bit reliability of OOK --------------------------- *)
 Print["\n--- Testing single-bit OOK reliability ---"];
 
 maxSpace1Bit = dist + 5;
@@ -191,7 +192,7 @@ results1Bit = Association @ Table[
      bit -> N[correct/numTrials1Bit]],
     {bit, {0, 1}}];
 
-Print["\n=== Table 12: single-bit OOK accuracy (s = ", noiseLevel, ") ==="];
+Print["\n=== Table 8: single-bit OOK accuracy (s = ", noiseLevel, ") ==="];
 Print[Grid[
    {{"Target Bit", "OOK Accuracy (%)"},
     {"Bit 0", 100. results1Bit[0]},

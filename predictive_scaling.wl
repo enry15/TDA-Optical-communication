@@ -3,11 +3,11 @@
 (* ==========================================================================
    Predictive scaling of topological tolerance classes
    --------------------------------------------------------------------------
-   Reproduces Section 10 of the paper:
-     - Eq. (2)-(3): fit of the mean drift mu(M) and of the standard
+   Reproduces Section 7 of the paper:
+     - Eqs. (4a)-(4b): fit of the mean drift mu(M) and of the standard
        deviation sigma(M), trained only on 10 <= M <= 100.
-     - Fig. 11 : predicted vs. empirical mu(M) and sigma(M) up to M = 300.
-     - Table 15: empirical vs. predicted tolerance bounds, 120 <= M <= 300.
+     - Fig. 7  : predicted vs. empirical mu(M) and sigma(M) up to M = 300.
+     - Table 11: empirical vs. predicted tolerance bounds, 120 <= M <= 300.
      - Extreme test at M = 2000.
 
    Requirements: Mathematica 12 or later. No external packages.
@@ -30,7 +30,7 @@ dist = 5;                (* distance d between two consecutive peaks        *)
 minWidthSamples = 8;     (* W_min = 0.8 units = 8 samples at step 0.1       *)
 amplitudeThreshold = 0.5;(* half-maximum level used for the filtration      *)
 numTrials = 1000;        (* Monte Carlo trials per configuration            *)
-targetAccuracy = 0.95;   (* target accuracy tau                             *)
+targetAccuracy = 0.95;   (* target accuracy eta                             *)
 
 
 (* --- 2. Signal generation and topological decoding ---------------------- *)
@@ -43,12 +43,12 @@ GenerateCleanSignal[M_Integer, maxSpace_, step_] :=
    Total[Table[Exp[-((grid - p)^2)/(2*sigmaGauss^2)], {p, peakPos}]]];
 
 (* Band-limited noise: uniform values on the integer grid, then interpolated
-   to the fine sampling grid. This is the channel model of Section 4. *)
+   to the fine sampling grid. This is the channel model of Section 3.1. *)
 GenerateNoise[maxSpace_, numPts_] :=
   ArrayResample[
    RandomReal[{-noiseLevel, noiseLevel}, maxSpace + 1], {numPts}];
 
-(* Estimator of Eq. (1): count the connected components of the super-level
+(* Estimator of Eq. (3): count the connected components of the super-level
    set at threshold 0.5 that are at least W_min samples wide. *)
 DecodeTDA[noisySignal_] :=
   Count[Split[UnitStep[noisySignal - amplitudeThreshold]],
@@ -63,7 +63,7 @@ RunTrials[M_Integer, trials_Integer] :=
    Table[DecodeTDA[cleanSignal + GenerateNoise[maxSpace, numPts]],
     {trials}]];
 
-(* Data-driven window expansion (Algorithm 2 of Section 11.2). The window
+(* Data-driven window expansion (Algorithm 2 of Section 8.2). The window
    starts at [M, M] and grows towards the adjacent class with the higher
    empirical frequency, until the coverage reaches the target. *)
 FindAsymmetricWindow[estimates_, targetAcc_, M_] :=
@@ -110,18 +110,18 @@ trainM = Range[10, 100, 10];
 dataMeanTrain = Table[{M, meanErrors[M]}, {M, trainM}];
 dataStdTrain = Table[{M, stdDevs[M]}, {M, trainM}];
 
-(* Eq. (2): the mean bias of each pulse adds coherently, so mu grows as M. *)
+(* Eq. (4a): the mean bias of each pulse adds coherently, so mu grows as M. *)
 fitMean = FindFit[dataMeanTrain, a*M, {a}, M];
 aFit = a /. fitMean;
 
-(* Eq. (3): the random part adds incoherently, so sigma grows as Sqrt[M]. *)
+(* Eq. (4b): the random part adds incoherently, so sigma grows as Sqrt[M]. *)
 fitStd = FindFit[dataStdTrain, k*Sqrt[M], {k}, M];
 kFit = k /. fitStd;
 
 Print["Mean drift : mu(M) = ", aFit, " * M"];
 Print["Std. dev.  : sigma(M) = ", kFit, " * Sqrt[M]"];
 
-(* Eq. (4): predicted tolerance interval at the 95% target (z = 1.96). *)
+(* Eq. (5): predicted tolerance interval at the 95% target (z = 1.96). *)
 zScore = 1.96;
 PredictBounds[M_] :=
   Module[{center, halfWidth, lower, upper},
@@ -132,7 +132,7 @@ PredictBounds[M_] :=
    {lower, upper, upper - lower + 1}];
 
 
-(* --- 5. Figure 11: predicted vs. empirical mu(M) and sigma(M) ----------- *)
+(* --- 5. Figure 7: predicted vs. empirical mu(M) and sigma(M) ------------ *)
 dataMeanAll = Table[{M, meanErrors[M]}, {M, allM}];
 dataStdAll = Table[{M, stdDevs[M]}, {M, allM}];
 
@@ -180,8 +180,8 @@ combinedPlot = Row[{plotMean, Spacer[25], plotStd}];
 Print[combinedPlot];
 
 
-(* --- 6. Table 15: empirical vs. predicted bounds, 120 <= M <= 300 ------- *)
-Print["\n--- Building Table 15 (validation on unseen lengths) ---"];
+(* --- 6. Table 11: empirical vs. predicted bounds, 120 <= M <= 300 ------- *)
+Print["\n--- Building Table 11 (validation on unseen lengths) ---"];
 
 validationM = Range[120, 300, 20];
 
