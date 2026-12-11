@@ -3,11 +3,11 @@
 (* ==========================================================================
    Empirical determination of the optimal tolerance classes
    --------------------------------------------------------------------------
-   Reproduces the tables of Section 5 of the paper, for one target accuracy
+   Reproduces the tables of Section 4 of the paper, for one target accuracy
    at a time:
      - total number of required classes C,
-     - specific class intervals [Lmin, Lmax],
-   over a grid of signal lengths L and noise levels s.
+     - tolerance intervals [Mmin, Mmax],
+   over a grid of signal lengths M and noise levels s.
 
    Both tables are printed as ready-to-paste LaTeX code. The caption and the
    label follow the value of targetAccuracy, so changing that single number
@@ -21,7 +21,7 @@
    of noise realisations. The reported values are reproduced within the
    statistical fluctuation of the Monte Carlo sampling.
 
-   Author: <name>
+   Author: Enrico Maria Del Regno
    License: MIT (see LICENSE)
    ========================================================================== *)
 
@@ -29,7 +29,7 @@ ClearAll["Global`*"];
 
 
 (* --- 1. Parameters ------------------------------------------------------ *)
-targetAccuracy = 0.95;   (* tau: change this to get the 90, 85 or 80% tables *)
+targetAccuracy = 0.95;   (* eta: change this to get the 90, 85 or 80% tables *)
 numTrials = 1000;        (* Monte Carlo trials per configuration             *)
 
 sigmaVal = 0.8;          (* standard deviation of each Gaussian pulse        *)
@@ -117,7 +117,7 @@ Print["--- Computing tolerance classes at ",
   Round[targetAccuracy*100], "% target accuracy ---"];
 
 rawMatrix = Table[
-   PrintTemporary["Calculating L = ", L, " ..."];
+   PrintTemporary["Calculating M = ", L, " ..."];
    Table[FindOptimalWindow[L, noise], {noise, valNoise}],
    {L, valL}];
 
@@ -126,7 +126,7 @@ matrixClasses =
 matrixIntervals =
   Table[Prepend[rawMatrix[[i, All, 2]], valL[[i]]], {i, Length[valL]}];
 
-headerRow = Prepend[valNoise, "L $\\backslash$ noise"];
+headerRow = Prepend[valNoise, "M $\\backslash$ Noise"];
 accTag = ToString[Round[targetAccuracy*100]];
 
 
@@ -137,23 +137,23 @@ ShowTable[matrix_, title_] :=
  Print[
   Style[title <> "  (target accuracy: " <> accTag <> "%)", Bold, 14],
   "\n",
-  Grid[Prepend[matrix, headerRow /. "L $\\backslash$ noise" -> "L \\ noise"],
+  Grid[Prepend[matrix, headerRow /. "M $\\backslash$ Noise" -> "M \\ Noise"],
    Frame -> All,
    Background -> {{LightGray, None}, {LightGray, None}},
    Alignment -> Center,
    Spacings -> {1.2, 1}]];
 
 ShowTable[matrixClasses, "Total classes required"];
-ShowTable[matrixIntervals, "Specific class intervals [Lmin, Lmax]"];
+ShowTable[matrixIntervals, "Tolerance intervals [Mmin, Mmax]"];
 
 (* LaTeX version, ready to paste into the paper. *)
 Print["\n--- TOTAL CLASSES (LaTeX) ---"];
 Print[GenerateLaTeXCode[matrixClasses, headerRow,
-   "tab:classes_" <> accTag, "Total classes required"]];
+   "tab:" <> accTag <> "_classes", "Total classes required"]];
 
 Print["\n--- SPECIFIC INTERVALS (LaTeX) ---"];
 Print[GenerateLaTeXCode[matrixIntervals, headerRow,
-   "tab:intervals_" <> accTag,
-   "Specific class intervals $[L_{\\min}, L_{\\max}]$"]];
+   "tab:" <> accTag <> "_intervals",
+   "Tolerance intervals $[M_{\\min}, M_{\\max}]$"]];
 
 Print["\n--- Done. ---"];
