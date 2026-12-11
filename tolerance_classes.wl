@@ -20,9 +20,6 @@
    Note on randomness: no random seed is fixed, so each run draws a fresh set
    of noise realisations. The reported values are reproduced within the
    statistical fluctuation of the Monte Carlo sampling.
-
-   Author: Enrico Maria Del Regno
-   License: MIT (see LICENSE)
    ========================================================================== *)
 
 ClearAll["Global`*"];
